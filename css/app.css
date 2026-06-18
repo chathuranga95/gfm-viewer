@@ -1,0 +1,267 @@
+/* ───────────────────────────────────────────────────────────
+   GFM Viewer — application chrome
+   The rendered document itself is styled by github-markdown-css;
+   everything here is the editor, toolbar and layout around it.
+   ─────────────────────────────────────────────────────────── */
+
+:root {
+  --chrome-bg: #ffffff;
+  --chrome-fg: #1f2328;
+  --chrome-muted: #59636e;
+  --chrome-border: #d1d9e0;
+  --chrome-elevated: #f6f8fa;
+  --chrome-accent: #1f6feb;
+  --chrome-accent-fg: #ffffff;
+  --editor-bg: #ffffff;
+  --editor-fg: #1f2328;
+  --shadow: 0 1px 0 rgba(31, 35, 40, 0.04), 0 1px 3px rgba(31, 35, 40, 0.12);
+  --toolbar-h: 56px;
+  --reading-width: 980px;
+}
+
+body[data-theme="dark"] {
+  --chrome-bg: #0d1117;
+  --chrome-fg: #e6edf3;
+  --chrome-muted: #9198a1;
+  --chrome-border: #30363d;
+  --chrome-elevated: #161b22;
+  --chrome-accent: #2f81f7;
+  --chrome-accent-fg: #ffffff;
+  --editor-bg: #0d1117;
+  --editor-fg: #e6edf3;
+  --shadow: 0 1px 0 rgba(1, 4, 9, 0.2), 0 1px 3px rgba(1, 4, 9, 0.4);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+    Helvetica, Arial, sans-serif;
+  background: var(--chrome-bg);
+  color: var(--chrome-fg);
+  overflow: hidden;
+}
+
+/* ── Toolbar ─────────────────────────────────────────────── */
+.toolbar {
+  flex: 0 0 var(--toolbar-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  background: var(--chrome-elevated);
+  border-bottom: 1px solid var(--chrome-border);
+  z-index: 5;
+}
+
+.toolbar__group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar__group--end {
+  margin-left: auto;
+}
+
+.brand__mark {
+  font-size: 18px;
+  color: var(--chrome-accent);
+}
+
+.brand__title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.stats {
+  font-size: 12px;
+  color: var(--chrome-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--chrome-border);
+  background: var(--chrome-bg);
+  color: var(--chrome-fg);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease,
+    transform 0.04s ease;
+}
+
+.btn:hover { background: var(--chrome-elevated); border-color: var(--chrome-muted); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--chrome-accent); outline-offset: 2px; }
+
+.btn--primary {
+  background: var(--chrome-accent);
+  border-color: var(--chrome-accent);
+  color: var(--chrome-accent-fg);
+}
+.btn--primary:hover { filter: brightness(1.07); background: var(--chrome-accent); border-color: var(--chrome-accent); }
+
+.btn--ghost { background: transparent; }
+
+.btn--icon {
+  padding: 7px 9px;
+  font-size: 15px;
+}
+
+/* ── Segmented control (view modes) ──────────────────────── */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--chrome-bg);
+  border: 1px solid var(--chrome-border);
+  border-radius: 8px;
+}
+
+.segmented__btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--chrome-muted);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.segmented__btn:hover { color: var(--chrome-fg); }
+.segmented__btn.is-active {
+  background: var(--chrome-elevated);
+  color: var(--chrome-fg);
+  box-shadow: var(--shadow);
+}
+.segmented__btn:focus-visible { outline: 2px solid var(--chrome-accent); outline-offset: 2px; }
+.segmented__icon { font-size: 11px; letter-spacing: -1px; }
+
+/* ── Workbench (the two panes) ───────────────────────────── */
+.workbench {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+.pane {
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+}
+
+.pane--editor {
+  flex: 0 0 var(--split, 50%);
+  border-right: 1px solid var(--chrome-border);
+  background: var(--editor-bg);
+}
+
+.pane--preview {
+  flex: 1 1 auto;
+  background: var(--chrome-bg);
+}
+
+.divider {
+  flex: 0 0 6px;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 2;
+}
+.divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 2px;
+  background: var(--chrome-border);
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.divider:hover::after,
+.divider:focus-visible::after { opacity: 1; }
+.divider:focus-visible { outline: none; }
+
+/* ── Editor ──────────────────────────────────────────────── */
+.editor {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: none;
+  outline: none;
+  padding: 20px 24px;
+  background: transparent;
+  color: var(--editor-fg);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+/* ── Preview ─────────────────────────────────────────────── */
+.preview-scroll {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: 24px;
+}
+
+/* Center the rendered document on the x-axis with a comfortable
+   reading width — the GitHub document column, never edge to edge. */
+.markdown-body {
+  max-width: var(--reading-width);
+  margin: 0 auto;
+  background: transparent;
+}
+
+/* ── View modes ──────────────────────────────────────────── */
+/* split = default (both panes visible) */
+
+body[data-view="editor"] .pane--preview,
+body[data-view="editor"] .divider { display: none; }
+body[data-view="editor"] .pane--editor { flex-basis: 100%; border-right: none; }
+
+body[data-view="preview"] .pane--editor,
+body[data-view="preview"] .divider { display: none; }
+body[data-view="preview"] .pane--preview { flex-basis: 100%; }
+/* Roomier reading margin when the preview owns the whole window. */
+body[data-view="preview"] .preview-scroll { padding: 40px 24px; }
+
+/* ── Responsive: stack panes on narrow screens ───────────── */
+@media (max-width: 720px) {
+  body[data-view="split"] .workbench { flex-direction: column; }
+  body[data-view="split"] .pane { flex: 1 1 50% !important; }
+  body[data-view="split"] .pane--editor { border-right: none; border-bottom: 1px solid var(--chrome-border); }
+  body[data-view="split"] .divider { display: none; }
+
+  .segmented__label { display: none; }
+  .toolbar { gap: 10px; }
+  .stats, #copy-html, #download { display: none; }
+}
