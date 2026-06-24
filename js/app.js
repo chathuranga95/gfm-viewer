@@ -82,6 +82,15 @@ Made with marked + highlight.js + github-markdown-css.
   const copyBtn = document.getElementById("copy-html");
   const downloadBtn = document.getElementById("download");
 
+  // File-linking controls.
+  const openFileBtn = document.getElementById("open-file");
+  const saveFileBtn = document.getElementById("save-file");
+  const closeFileBtn = document.getElementById("close-file");
+  const fileNameEl = document.getElementById("file-name");
+  const fileStatusEl = document.getElementById("file-status");
+  const conflictKeepBtn = document.getElementById("conflict-keep");
+  const conflictLoadBtn = document.getElementById("conflict-load");
+
   // ── Rendering ─────────────────────────────────────────────
   function render() {
     const dirty = marked.parse(editor.value);
@@ -257,10 +266,173 @@ ${preview.innerHTML}
     try { return localStorage.getItem(key); } catch { return null; }
   }
 
+  // ── Local file linking (File System Access API) ───────────
+  // Link the editor to a real file: external edits flow in, and the
+  // editor can be saved back. On a clash the user picks which wins.
+  const supportsFS = "showOpenFilePicker" in window;
+
+  let fileHandle = null;   // the linked FileSystemFileHandle (null = none)
+  let diskContent = null;  // file content as last read from / written to disk
+  let diskModified = 0;    // file.lastModified of that baseline
+  let conflict = false;    // disk changed under unsaved edits — awaiting choice
+  let pollTimer = null;    // interval that watches the file for changes
+
+  function editorDirty() {
+    return fileHandle !== null && editor.value !== diskContent;
+  }
+
+  function updateFileStatus() {
+    if (!fileHandle) { body.dataset.file = "none"; return; }
+    fileNameEl.textContent = fileHandle.name;
+    if (conflict) {
+      body.dataset.file = "conflict";
+      fileStatusEl.textContent = "";
+      return;
+    }
+    body.dataset.file = "linked";
+    const dirty = editorDirty();
+    fileStatusEl.textContent = dirty ? "● Unsaved changes" : "✓ Saved";
+    fileStatusEl.classList.toggle("filebar__status--dirty", dirty);
+  }
+
+  async function verifyPermission(handle, write) {
+    const opts = { mode: write ? "readwrite" : "read" };
+    if ((await handle.queryPermission(opts)) === "granted") return true;
+    if ((await handle.requestPermission(opts)) === "granted") return true;
+    return false;
+  }
+
+  async function openFile() {
+    if (!supportsFS) return;
+    if (editorDirty() &&
+        !confirm("Discard unsaved edits and open a different file?")) return;
+    let handle;
+    try {
+      [handle] = await window.showOpenFilePicker({
+        types: [{
+          description: "Markdown / text",
+          accept: {
+            "text/markdown": [".md", ".markdown", ".mdown", ".mkd"],
+            "text/plain": [".txt"],
+          },
+        }],
+      });
+    } catch {
+      return; // the user dismissed the picker
+    }
+    const file = await handle.getFile();
+    const text = await file.text();
+    fileHandle = handle;
+    diskContent = text;
+    diskModified = file.lastModified;
+    conflict = false;
+    editor.value = text;
+    save(STORAGE.doc, text);
+    render();
+    updateFileStatus();
+    startPolling();
+  }
+
+  async function saveFile() {
+    if (!fileHandle) return;
+    if (!(await verifyPermission(fileHandle, true))) {
+      flash(saveFileBtn, "No permission");
+      return;
+    }
+    // Don't clobber a newer version that appeared on disk since we loaded.
+    let file = await fileHandle.getFile();
+    if (file.lastModified !== diskModified) {
+      const text = await file.text();
+      if (text !== editor.value && text !== diskContent) {
+        diskContent = text;
+        diskModified = file.lastModified;
+        conflict = true;
+        updateFileStatus();
+        return; // let the user resolve before overwriting
+      }
+      diskModified = file.lastModified; // metadata-only change, safe to proceed
+    }
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(editor.value);
+      await writable.close();
+    } catch {
+      flash(saveFileBtn, "Save failed");
+      return;
+    }
+    file = await fileHandle.getFile();
+    diskContent = editor.value;
+    diskModified = file.lastModified;
+    conflict = false;
+    updateFileStatus();
+    flash(saveFileBtn, "Saved!");
+  }
+
+  function closeFile() {
+    stopPolling();
+    fileHandle = null;
+    diskContent = null;
+    diskModified = 0;
+    conflict = false;
+    updateFileStatus();
+  }
+
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(pollFile, 1000);
+  }
+  function stopPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  async function pollFile() {
+    if (!fileHandle || conflict) return;
+    let file;
+    try {
+      file = await fileHandle.getFile();
+    } catch {
+      return; // handle revoked or file removed — leave the editor alone
+    }
+    if (file.lastModified === diskModified) return;
+    const text = await file.text();
+    if (text === diskContent) { diskModified = file.lastModified; return; }
+
+    // The file's content changed on disk.
+    diskModified = file.lastModified;
+    diskContent = text;
+    if (!editorDirty() || editor.value === text) {
+      // No competing local edits — pull the new content in immediately.
+      editor.value = text;
+      save(STORAGE.doc, text);
+      scheduleRender();
+      updateFileStatus();
+    } else {
+      // Unsaved edits AND an external change → warn before either wins.
+      conflict = true;
+      updateFileStatus();
+    }
+  }
+
+  function resolveConflictKeepMine() {
+    conflict = false;
+    updateFileStatus();
+    saveFile(); // overwrite the file with the editor's content
+  }
+
+  function resolveConflictLoadFile() {
+    conflict = false;
+    editor.value = diskContent;
+    save(STORAGE.doc, diskContent);
+    render();
+    updateFileStatus();
+  }
+
   // ── Wire up events ────────────────────────────────────────
   editor.addEventListener("input", () => {
     save(STORAGE.doc, editor.value);
     scheduleRender();
+    if (fileHandle) updateFileStatus();
   });
 
   // Tab inserts two spaces instead of leaving the editor.
@@ -272,6 +444,7 @@ ${preview.innerHTML}
     editor.selectionStart = editor.selectionEnd = s + 2;
     save(STORAGE.doc, editor.value);
     scheduleRender();
+    if (fileHandle) updateFileStatus();
   });
 
   viewModes.addEventListener("click", (e) => {
@@ -293,11 +466,20 @@ ${preview.innerHTML}
   copyBtn.addEventListener("click", copyHtml);
   downloadBtn.addEventListener("click", downloadHtml);
 
+  // File linking.
+  openFileBtn.addEventListener("click", openFile);
+  saveFileBtn.addEventListener("click", saveFile);
+  closeFileBtn.addEventListener("click", closeFile);
+  conflictKeepBtn.addEventListener("click", resolveConflictKeepMine);
+  conflictLoadBtn.addEventListener("click", resolveConflictLoadFile);
+
   // Keyboard shortcuts.
   window.addEventListener("keydown", (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key === "\\") { e.preventDefault(); toggleEditorBtn.click(); }
     if (mod && e.shiftKey && e.key.toLowerCase() === "l") { e.preventDefault(); toggleThemeBtn.click(); }
+    // Cmd/Ctrl + S saves to the linked file (no-op without one).
+    if (mod && e.key.toLowerCase() === "s" && fileHandle) { e.preventDefault(); saveFile(); }
   });
 
   // ── Init ──────────────────────────────────────────────────
@@ -312,6 +494,9 @@ ${preview.innerHTML}
 
     // Synced scrolling is on unless the user turned it off before.
     setScrollSync(load(STORAGE.sync) !== "off");
+
+    // Without the File System Access API there's no way to link a file.
+    if (!supportsFS) openFileBtn.hidden = true;
 
     // A ?view=editor|split|preview query param deep-links a view mode.
     const urlView = new URLSearchParams(location.search).get("view");

@@ -172,6 +172,52 @@ body:not([data-view="split"]) #toggle-sync { display: none; }
 .segmented__btn:focus-visible { outline: 2px solid var(--chrome-accent); outline-offset: 2px; }
 .segmented__icon { font-size: 11px; letter-spacing: -1px; }
 
+/* ── File bar (shown when a local file is linked) ────────── */
+.filebar {
+  flex: 0 0 auto;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--chrome-elevated);
+  border-bottom: 1px solid var(--chrome-border);
+  font-size: 13px;
+}
+body[data-file="linked"] .filebar,
+body[data-file="conflict"] .filebar { display: flex; }
+
+.filebar__info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.filebar__icon { flex: 0 0 auto; }
+.filebar__name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40vw;
+}
+.filebar__status { color: var(--chrome-muted); white-space: nowrap; }
+.filebar__status--dirty { color: var(--chrome-accent); }
+
+.filebar__actions { margin-left: auto; display: flex; gap: 8px; }
+
+.filebar__conflict {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(210, 153, 34, 0.15);
+  border: 1px solid #d29922;
+}
+body[data-file="conflict"] .filebar__conflict { display: flex; }
+.filebar__warn { color: var(--chrome-fg); }
+
 /* ── Workbench (the two panes) ───────────────────────────── */
 .workbench {
   flex: 1 1 auto;
@@ -275,5 +321,5 @@ body[data-view="preview"] .preview-scroll { padding: 40px 24px; }
 
   .segmented__label { display: none; }
   .toolbar { gap: 10px; }
-  .stats, #copy-html, #download { display: none; }
+  .stats, #copy-html, #download, #open-file { display: none; }
 }

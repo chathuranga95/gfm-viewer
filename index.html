@@ -17,7 +17,7 @@
 
   <link rel="stylesheet" href="css/app.css" />
 </head>
-<body data-view="split" data-theme="light">
+<body data-view="split" data-theme="light" data-file="none">
   <header class="toolbar">
     <div class="toolbar__group toolbar__group--brand">
       <span class="brand__mark" aria-hidden="true">▤</span>
@@ -50,11 +50,32 @@
 
     <div class="toolbar__group toolbar__group--end">
       <span class="stats" id="stats" aria-live="polite"></span>
+      <button type="button" class="btn btn--ghost" id="open-file" title="Open a local Markdown file to edit and save">📂 Open file</button>
       <button type="button" class="btn btn--ghost" id="copy-html" title="Copy rendered HTML to clipboard">Copy HTML</button>
       <button type="button" class="btn btn--ghost" id="download" title="Download the rendered document">Download</button>
       <button type="button" class="btn btn--icon" id="toggle-theme" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
     </div>
   </header>
+
+  <!-- Appears only when a local file is linked (data-file="linked"|"conflict"). -->
+  <div class="filebar" id="filebar">
+    <div class="filebar__info">
+      <span class="filebar__icon" aria-hidden="true">📄</span>
+      <span class="filebar__name" id="file-name">No file</span>
+      <span class="filebar__status" id="file-status" aria-live="polite"></span>
+    </div>
+
+    <div class="filebar__conflict" id="conflict" role="alert">
+      <span class="filebar__warn">⚠︎ This file changed on disk while you have unsaved edits.</span>
+      <button type="button" class="btn btn--ghost" id="conflict-keep" title="Overwrite the file with the editor's content">Keep my edits</button>
+      <button type="button" class="btn btn--ghost" id="conflict-load" title="Discard editor changes and load the file from disk">Load file</button>
+    </div>
+
+    <div class="filebar__actions">
+      <button type="button" class="btn btn--primary" id="save-file" title="Save the editor content to the linked file (Cmd/Ctrl + S)">Save</button>
+      <button type="button" class="btn btn--ghost" id="close-file" title="Unlink the file (stops watching it)">Unlink</button>
+    </div>
+  </div>
 
   <main class="workbench" id="workbench">
     <section class="pane pane--editor" id="editor-pane" aria-label="Markdown editor">
