@@ -125,6 +125,18 @@ body {
   font-size: 15px;
 }
 
+/* Toggle button (on/off state shown via aria-pressed). */
+.btn--toggle .btn__icon { font-size: 13px; }
+.btn--toggle[aria-pressed="true"] {
+  color: var(--chrome-accent);
+  border-color: var(--chrome-accent);
+}
+.btn--toggle[aria-pressed="false"] {
+  color: var(--chrome-muted);
+}
+/* Synced scrolling only applies in split view, so hide the toggle elsewhere. */
+body:not([data-view="split"]) #toggle-sync { display: none; }
+
 /* ── Segmented control (view modes) ──────────────────────── */
 .segmented {
   display: inline-flex;

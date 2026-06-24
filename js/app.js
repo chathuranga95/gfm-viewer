@@ -9,6 +9,7 @@
     view: "gfm-viewer:view",
     theme: "gfm-viewer:theme",
     split: "gfm-viewer:split",
+    sync: "gfm-viewer:sync",
   };
 
   const SAMPLE = `# GFM Viewer
@@ -77,6 +78,7 @@ Made with marked + highlight.js + github-markdown-css.
   const viewModes = document.getElementById("view-modes");
   const toggleEditorBtn = document.getElementById("toggle-editor");
   const toggleThemeBtn = document.getElementById("toggle-theme");
+  const toggleSyncBtn = document.getElementById("toggle-sync");
   const copyBtn = document.getElementById("copy-html");
   const downloadBtn = document.getElementById("download");
 
@@ -166,6 +168,17 @@ Made with marked + highlight.js + github-markdown-css.
   })();
 
   // ── Synced scrolling (editor ↔ preview) in split view ─────
+  // Toggleable: when off, the two panes scroll independently.
+  let scrollSyncEnabled = true;
+  function setScrollSync(on) {
+    scrollSyncEnabled = on;
+    save(STORAGE.sync, on ? "on" : "off");
+    toggleSyncBtn.setAttribute("aria-pressed", String(on));
+    toggleSyncBtn.title = on
+      ? "Synced scrolling is on — click to turn off"
+      : "Synced scrolling is off — click to turn on";
+  }
+
   (function enableScrollSync() {
     let lock = null; // which side initiated the current scroll
     function ratio(el) {
@@ -177,13 +190,13 @@ Made with marked + highlight.js + github-markdown-css.
       el.scrollTop = r * max;
     }
     editor.addEventListener("scroll", () => {
-      if (body.dataset.view !== "split" || lock === "preview") return;
+      if (!scrollSyncEnabled || body.dataset.view !== "split" || lock === "preview") return;
       lock = "editor";
       apply(previewScroll, ratio(editor));
       requestAnimationFrame(() => (lock = null));
     });
     previewScroll.addEventListener("scroll", () => {
-      if (body.dataset.view !== "split" || lock === "editor") return;
+      if (!scrollSyncEnabled || body.dataset.view !== "split" || lock === "editor") return;
       lock = "preview";
       apply(editor, ratio(previewScroll));
       requestAnimationFrame(() => (lock = null));
@@ -275,6 +288,8 @@ ${preview.innerHTML}
     setTheme(body.dataset.theme === "dark" ? "light" : "dark");
   });
 
+  toggleSyncBtn.addEventListener("click", () => setScrollSync(!scrollSyncEnabled));
+
   copyBtn.addEventListener("click", copyHtml);
   downloadBtn.addEventListener("click", downloadHtml);
 
@@ -294,6 +309,9 @@ ${preview.innerHTML}
     if (savedSplit) editorPane.style.setProperty("--split", savedSplit + "%");
 
     setTheme(load(STORAGE.theme) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+    // Synced scrolling is on unless the user turned it off before.
+    setScrollSync(load(STORAGE.sync) !== "off");
 
     // A ?view=editor|split|preview query param deep-links a view mode.
     const urlView = new URLSearchParams(location.search).get("view");

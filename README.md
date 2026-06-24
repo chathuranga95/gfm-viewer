@@ -11,7 +11,8 @@ A live **GitHub Flavored Markdown** editor and preview — an improved take on
   reading width. Click **Show editor** (or `Cmd/Ctrl + \`) to bring it back.
 - **Three view modes:** Editor · Split · Preview.
 - **Dark mode** for the whole UI and the rendered document (`Cmd/Ctrl + Shift + L`).
-- **Draggable split** with synced scrolling between editor and preview.
+- **Draggable split** with synced scrolling between editor and preview —
+  toggle the sync on/off with the **Sync scroll** button (shown in split view).
 - **Copy HTML** and **Download** a fully self-contained styled `.html` file.
 - **Autosaves** your document, view mode and theme to `localStorage`.
 
